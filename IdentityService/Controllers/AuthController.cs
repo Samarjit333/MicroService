@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 
 namespace IdentityService.Controllers
 {
@@ -87,16 +88,32 @@ namespace IdentityService.Controllers
             return NoContent();
         }
 
-        // Example protected endpoint
         [HttpGet("profile")]
         [Authorize]
         public async Task<IActionResult> Profile()
         {
+            // Try SUB claim first
             var userId = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
-            if (userId == null) return Unauthorized();
+
+            // Fallback to NameIdentifier (standard for ASP.NET Identity)
+            if (string.IsNullOrEmpty(userId))
+                userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (string.IsNullOrEmpty(userId))
+                return Unauthorized(new { message = "User ID not found in token" });
 
             var user = await _userManager.FindByIdAsync(userId);
-            return Ok(new { user?.Email, user?.DisplayName });
+
+            if (user == null)
+                return NotFound(new { message = "User not found" });
+
+            return Ok(new
+            {
+                user.Id,
+                user.UserName,
+                user.Email
+            });
         }
+
     }
 }

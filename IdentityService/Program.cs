@@ -83,6 +83,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseAuthentication();
 app.UseAuthorization();
-
+app.UseRouting();
+app.UseEndpoints()
 app.MapControllers();
 app.Run();
